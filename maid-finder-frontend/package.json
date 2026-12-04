@@ -1,0 +1,24 @@
+{
+  "name": "maid-finder-frontend",
+  "version": "1.0.0",
+  "description": "Frontend application for the Maid Finder platform.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^14.0.0",
+    "@vitejs/plugin-react": "^4.2.1",
+    "jsdom": "^23.2.0",
+    "vite": "^5.0.12",
+    "vitest": "^1.2.1"
+  }
+}
