@@ -6,6 +6,9 @@ const { authenticateToken, isCustomer, isMaid } = require('../middleware/authMid
 // POST /api/bookings - Create a booking request
 router.post('/', authenticateToken, isCustomer, bookingController.createBooking);
 
+// GET /api/bookings/:id - Get a booking by ID
+router.get('/:id', authenticateToken, bookingController.getBookingById);
+
 // PUT /api/bookings/:id/respond - Respond to a booking request
 router.put('/:id/respond', authenticateToken, isMaid, bookingController.respondToBooking);
 

@@ -382,4 +382,104 @@ describe('Booking Endpoints', () => {
       expect(res.body.message).toBe('Booking not found.');
     });
   });
+
+  describe('GET /api/bookings/:id', () => {
+    let bookingId;
+    const HOURLY_RATE = 50;
+
+    beforeAll(() => {
+      process.env.HOURLY_RATE = String(HOURLY_RATE);
+    });
+
+    beforeEach(async () => {
+      // Create a booking for tests
+      const [newBooking] = await db('bookings').insert({
+        customer_id: customerId,
+        maid_id: maidId,
+        job_status: 'pending',
+      }).returning('id');
+      bookingId = typeof newBooking === 'object' ? newBooking.id : newBooking;
+    });
+
+    it('should return a completed booking with total_cost for the customer', async () => {
+      const startTime = new Date();
+      // 1.5 hours later
+      const endTime = new Date(startTime.getTime() + 1.5 * 60 * 60 * 1000);
+
+      await db('bookings').where({ id: bookingId }).update({
+        job_status: 'completed',
+        start_time: startTime.toISOString(),
+        end_time: endTime.toISOString(),
+      });
+
+      const res = await request(app)
+        .get(`/api/bookings/${bookingId}`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.id).toBe(bookingId);
+      expect(res.body.job_status).toBe('completed');
+      expect(res.body).toHaveProperty('total_cost');
+      expect(res.body.total_cost).toBe(1.5 * HOURLY_RATE); // 75
+    });
+
+    it('should return a completed booking with total_cost for the maid', async () => {
+        const startTime = new Date();
+        // 2 hours later
+        const endTime = new Date(startTime.getTime() + 2 * 60 * 60 * 1000);
+  
+        await db('bookings').where({ id: bookingId }).update({
+          job_status: 'completed',
+          start_time: startTime.toISOString(),
+          end_time: endTime.toISOString(),
+        });
+  
+        const res = await request(app)
+          .get(`/api/bookings/${bookingId}`)
+          .set('Authorization', `Bearer ${maidToken}`);
+  
+        expect(res.statusCode).toEqual(200);
+        expect(res.body).toHaveProperty('total_cost');
+        expect(res.body.total_cost).toBe(2 * HOURLY_RATE); // 100
+    });
+
+    it('should return a non-completed booking without total_cost', async () => {
+      await db('bookings').where({ id: bookingId }).update({
+        job_status: 'active',
+        start_time: new Date().toISOString(),
+      });
+
+      const res = await request(app)
+        .get(`/api/bookings/${bookingId}`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.job_status).toBe('active');
+      expect(res.body).not.toHaveProperty('total_cost');
+    });
+
+    it('should return 403 if an uninvolved user tries to view the booking', async () => {
+      const res = await request(app)
+        .get(`/api/bookings/${bookingId}`)
+        .set('Authorization', `Bearer ${otherMaidToken}`);
+
+      expect(res.statusCode).toEqual(403);
+      expect(res.body.message).toBe('You are not authorized to view this booking.');
+    });
+
+    it('should return 404 for a non-existent booking', async () => {
+      const nonExistentBookingId = 9999;
+      const res = await request(app)
+        .get(`/api/bookings/${nonExistentBookingId}`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(404);
+      expect(res.body.message).toBe('Booking not found.');
+    });
+
+    it('should return 401 for unauthenticated requests', async () => {
+      const res = await request(app).get(`/api/bookings/${bookingId}`);
+      expect(res.statusCode).toEqual(401);
+    });
+  });
 });

@@ -128,9 +128,49 @@ const endJob = async (req, res) => {
   }
 };
 
+const getBookingById = async (req, res) => {
+  const { id: bookingId } = req.params;
+  const userId = req.user.id;
+
+  try {
+    const booking = await db('bookings').where({ id: bookingId }).first();
+
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+
+    if (booking.customer_id !== userId && booking.maid_id !== userId) {
+      return res.status(403).json({ message: 'You are not authorized to view this booking.' });
+    }
+
+    const responseBooking = { ...booking };
+
+    if (responseBooking.job_status === 'completed' && responseBooking.start_time && responseBooking.end_time) {
+      const hourlyRate = parseFloat(process.env.HOURLY_RATE || '20');
+      const startTime = new Date(responseBooking.start_time);
+      const endTime = new Date(responseBooking.end_time);
+      const durationMs = endTime.getTime() - startTime.getTime();
+      
+      if (durationMs > 0) {
+        const durationHours = durationMs / (1000 * 60 * 60);
+        const totalCost = durationHours * hourlyRate;
+        responseBooking.total_cost = parseFloat(totalCost.toFixed(2));
+      } else {
+        responseBooking.total_cost = 0;
+      }
+    }
+
+    res.status(200).json(responseBooking);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Internal server error.' });
+  }
+};
+
 module.exports = {
   createBooking,
   respondToBooking,
   startJob,
   endJob,
+  getBookingById,
 };
