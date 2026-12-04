@@ -13,5 +13,15 @@ module.exports = {
       directory: './src/db/migrations'
     },
     useNullAsDefault: true
+  },
+  test: {
+    client: 'sqlite3',
+    connection: {
+      filename: './test.sqlite3'
+    },
+    migrations: {
+      directory: './src/db/migrations'
+    },
+    useNullAsDefault: true
   }
 };
