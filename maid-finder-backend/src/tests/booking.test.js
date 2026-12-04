@@ -228,4 +228,158 @@ describe('Booking Endpoints', () => {
       expect(res.body.message).toBe('Booking has already been accepted.');
     });
   });
+
+  describe('PUT /api/bookings/:id/start', () => {
+    let bookingId;
+
+    beforeEach(async () => {
+      // Create a pending booking
+      const [newBooking] = await db('bookings').insert({
+        customer_id: customerId,
+        maid_id: maidId,
+        job_status: 'pending',
+      }).returning('id');
+      bookingId = typeof newBooking === 'object' ? newBooking.id : newBooking;
+
+      // Accept the booking to prepare for starting it
+      await db('bookings').where({ id: bookingId }).update({ job_status: 'accepted' });
+    });
+
+    it('should allow the customer to start an accepted job', async () => {
+      const res = await request(app)
+        .put(`/api/bookings/${bookingId}/start`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.job_status).toBe('active');
+      expect(res.body.start_time).not.toBeNull();
+
+      const bookingInDb = await db('bookings').where({ id: bookingId }).first();
+      expect(bookingInDb.job_status).toBe('active');
+      expect(bookingInDb.start_time).not.toBeNull();
+    });
+
+    it('should allow the maid to start an accepted job', async () => {
+      const res = await request(app)
+        .put(`/api/bookings/${bookingId}/start`)
+        .set('Authorization', `Bearer ${maidToken}`);
+
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.job_status).toBe('active');
+      expect(res.body.start_time).not.toBeNull();
+    });
+
+    it('should return 403 if an uninvolved user tries to start the job', async () => {
+      const res = await request(app)
+        .put(`/api/bookings/${bookingId}/start`)
+        .set('Authorization', `Bearer ${otherMaidToken}`);
+
+      expect(res.statusCode).toEqual(403);
+      expect(res.body.message).toBe('You are not authorized to start this job.');
+    });
+
+    it('should return 400 if trying to start a job that is not "accepted"', async () => {
+      // Create a new 'pending' booking
+      const [pendingBooking] = await db('bookings').insert({
+        customer_id: customerId,
+        maid_id: maidId,
+        job_status: 'pending',
+      }).returning('id');
+      const pendingBookingId = typeof pendingBooking === 'object' ? pendingBooking.id : pendingBooking;
+
+      const res = await request(app)
+        .put(`/api/bookings/${pendingBookingId}/start`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(400);
+      expect(res.body.message).toBe('Job cannot be started. Current status is "pending".');
+    });
+
+    it('should return 404 for a non-existent booking', async () => {
+      const nonExistentBookingId = 9999;
+      const res = await request(app)
+        .put(`/api/bookings/${nonExistentBookingId}/start`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(404);
+      expect(res.body.message).toBe('Booking not found.');
+    });
+  });
+
+  describe('PUT /api/bookings/:id/end', () => {
+    let bookingId;
+
+    beforeEach(async () => {
+      // Create, accept, and start a booking
+      const [newBooking] = await db('bookings').insert({
+        customer_id: customerId,
+        maid_id: maidId,
+        job_status: 'accepted',
+      }).returning('id');
+      bookingId = typeof newBooking === 'object' ? newBooking.id : newBooking;
+
+      // Set status to active and add a start time
+      await db('bookings').where({ id: bookingId }).update({ job_status: 'active', start_time: new Date() });
+    });
+
+    it('should allow the customer to end an active job', async () => {
+      const res = await request(app)
+        .put(`/api/bookings/${bookingId}/end`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.job_status).toBe('completed');
+      expect(res.body.end_time).not.toBeNull();
+
+      const bookingInDb = await db('bookings').where({ id: bookingId }).first();
+      expect(bookingInDb.job_status).toBe('completed');
+      expect(bookingInDb.end_time).not.toBeNull();
+    });
+
+    it('should allow the maid to end an active job', async () => {
+      const res = await request(app)
+        .put(`/api/bookings/${bookingId}/end`)
+        .set('Authorization', `Bearer ${maidToken}`);
+
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.job_status).toBe('completed');
+      expect(res.body.end_time).not.toBeNull();
+    });
+
+    it('should return 403 if an uninvolved user tries to end the job', async () => {
+      const res = await request(app)
+        .put(`/api/bookings/${bookingId}/end`)
+        .set('Authorization', `Bearer ${otherMaidToken}`);
+
+      expect(res.statusCode).toEqual(403);
+      expect(res.body.message).toBe('You are not authorized to end this job.');
+    });
+
+    it('should return 400 if trying to end a job that is not "active"', async () => {
+      // Create a new 'accepted' booking
+      const [acceptedBooking] = await db('bookings').insert({
+        customer_id: customerId,
+        maid_id: maidId,
+        job_status: 'accepted',
+      }).returning('id');
+      const acceptedBookingId = typeof acceptedBooking === 'object' ? acceptedBooking.id : acceptedBooking;
+
+      const res = await request(app)
+        .put(`/api/bookings/${acceptedBookingId}/end`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(400);
+      expect(res.body.message).toBe('Job cannot be ended. Current status is "accepted".');
+    });
+
+    it('should return 404 for a non-existent booking', async () => {
+      const nonExistentBookingId = 9999;
+      const res = await request(app)
+        .put(`/api/bookings/${nonExistentBookingId}/end`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(res.statusCode).toEqual(404);
+      expect(res.body.message).toBe('Booking not found.');
+    });
+  });
 });

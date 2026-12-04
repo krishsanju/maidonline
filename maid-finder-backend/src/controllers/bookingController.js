@@ -64,7 +64,73 @@ const respondToBooking = async (req, res) => {
   }
 };
 
+const startJob = async (req, res) => {
+  const { id: bookingId } = req.params;
+  const userId = req.user.id;
+
+  try {
+    const booking = await db('bookings').where({ id: bookingId }).first();
+
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+
+    if (booking.customer_id !== userId && booking.maid_id !== userId) {
+      return res.status(403).json({ message: 'You are not authorized to start this job.' });
+    }
+
+    if (booking.job_status !== 'accepted') {
+      return res.status(400).json({ message: `Job cannot be started. Current status is "${booking.job_status}".` });
+    }
+
+    await db('bookings').where({ id: bookingId }).update({
+      job_status: 'active',
+      start_time: new Date(),
+    });
+
+    const updatedBooking = await db('bookings').where({ id: bookingId }).first();
+    res.status(200).json(updatedBooking);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Internal server error.' });
+  }
+};
+
+const endJob = async (req, res) => {
+  const { id: bookingId } = req.params;
+  const userId = req.user.id;
+
+  try {
+    const booking = await db('bookings').where({ id: bookingId }).first();
+
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+
+    if (booking.customer_id !== userId && booking.maid_id !== userId) {
+      return res.status(403).json({ message: 'You are not authorized to end this job.' });
+    }
+
+    if (booking.job_status !== 'active') {
+      return res.status(400).json({ message: `Job cannot be ended. Current status is "${booking.job_status}".` });
+    }
+
+    await db('bookings').where({ id: bookingId }).update({
+      job_status: 'completed',
+      end_time: new Date(),
+    });
+
+    const updatedBooking = await db('bookings').where({ id: bookingId }).first();
+    res.status(200).json(updatedBooking);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Internal server error.' });
+  }
+};
+
 module.exports = {
   createBooking,
   respondToBooking,
+  startJob,
+  endJob,
 };
