@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const authRoutes = require('./routes/authRoutes');
 const maidRoutes = require('./routes/maidRoutes');
+const maidsRoutes = require('./routes/maidsRoutes');
 
 const app = express();
 
@@ -13,5 +14,6 @@ app.get('/', (req, res) => {
 
 app.use('/api', authRoutes);
 app.use('/api/maid', maidRoutes);
+app.use('/api/maids', maidsRoutes);
 
 module.exports = app;
