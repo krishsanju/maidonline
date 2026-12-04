@@ -5,13 +5,17 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "jest"
+    "test": "jest",
+    "db:migrate:make": "knex migrate:make -x js",
+    "db:migrate:latest": "knex migrate:latest"
   },
   "dependencies": {
-    "express": "^4.18.2"
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.7"
   },
   "devDependencies": {
     "jest": "^29.7.0",
+    "knex": "^3.1.0",
     "supertest": "^6.3.4"
   }
 }

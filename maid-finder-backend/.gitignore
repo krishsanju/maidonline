@@ -22,3 +22,6 @@ lerna-debug.log*
 
 # Coverage directory
 coverage/
+
+# Database files
+*.sqlite3
