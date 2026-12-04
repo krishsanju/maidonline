@@ -24,7 +24,15 @@ const isMaid = (req, res, next) => {
   next();
 };
 
+const isCustomer = (req, res, next) => {
+  if (req.user.role !== 'customer') {
+    return res.status(403).json({ message: 'Access forbidden. Customers only.' });
+  }
+  next();
+};
+
 module.exports = {
   authenticateToken,
   isMaid,
+  isCustomer,
 };
