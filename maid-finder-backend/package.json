@@ -1,0 +1,24 @@
+{
+  "name": "maid-finder-backend",
+  "version": "1.0.0",
+  "description": "Backend service for the Maid Finder application.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "NODE_ENV=test jest --runInBand",
+    "db:migrate:make": "knex migrate:make -x js",
+    "db:migrate:latest": "knex migrate:latest"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "knex": "^3.1.0",
+    "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^6.3.4"
+  }
+}
